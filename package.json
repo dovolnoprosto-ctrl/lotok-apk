@@ -1,0 +1,13 @@
+{
+  "name": "lotok-visor-mg4",
+  "version": "1.0.0",
+  "description": "ЛОТОК-ВИЗОР МГ4",
+  "main": "www/index.html",
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
