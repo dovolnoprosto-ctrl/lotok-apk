@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B1120">
+<title>ЛОТОК-ВИЗОР МГ4 | Контроль бетона</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: #0B1120; color: #F1F5F9;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    display: flex; flex-direction: column; min-height: 100vh;
+  }
+  .topbar {
+    background: #1E293B; padding: 11px 14px; display: flex;
+    justify-content: space-between; align-items: center; border-bottom: 1px solid #334155;
+  }
+  .brand { font-weight: 800; font-size: 15px; color: #38BDF8; letter-spacing: 0.4px; }
+  .badge { background: #0369A1; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+
+  .mix-bar {
+    display: flex; background: #1E293B; padding: 6px 10px; gap: 6px;
+    border-bottom: 1px solid #334155; align-items: center;
+  }
+  .mix-btn {
+    flex: 1; padding: 7px 4px; text-align: center; font-size: 11px; font-weight: 700;
+    border-radius: 6px; background: #0F172A; color: #94A3B8; border: 1px solid #334155; cursor: pointer;
+  }
+  .mix-btn.active { background: #0284C7; color: #fff; border-color: #38BDF8; }
+
+  .cam-box {
+    position: relative; width: 100%; max-width: 480px; margin: 0 auto;
+    aspect-ratio: 4 / 3; background: #020617; overflow: hidden;
+  }
+  video, canvas.hud { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hud-pill {
+    position: absolute; top: 8px; left: 8px; background: rgba(15, 23, 42, 0.85);
+    padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #38BDF8;
+    border: 1px solid rgba(56, 189, 248, 0.4); z-index: 4;
+  }
+  .angle-pill {
+    position: absolute; top: 8px; right: 8px; background: rgba(15, 23, 42, 0.85);
+    padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #FBBF24;
+    border: 1px solid rgba(251, 191, 36, 0.4); z-index: 4;
+  }
+  .start-overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; gap: 8px; background: rgba(2, 6, 23, 0.8); z-index: 5;
+  }
+  .btn-cam {
+    padding: 10px 18px; border-radius: 8px; border: 1px solid #38BDF8;
+    background: #0284C7; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .pbar { position: absolute; bottom: 0; left: 0; height: 5px; background: #22C55E; width: 0%; z-index: 6; }
+
+  .panel { padding: 10px 14px; max-width: 480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; }
+  .angle-slider-row {
+    background: #1E293B; padding: 7px 10px; border-radius: 8px; border: 1px solid #334155;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px;
+  }
+  .angle-slider-row input { flex: 1; }
+
+  .btn-run {
+    width: 100%; padding: 13px; border-radius: 10px; border: none;
+    background: #EA580C; color: #fff; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .btn-run:disabled { background: #475569; }
+
+  .card {
+    background: #1E293B; border-radius: 12px; padding: 12px; border: 1px solid #334155;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: center; }
+  .grade-badge {
+    background: #16A34A; color: #fff; font-size: 24px; font-weight: 900;
+    padding: 5px 14px; border-radius: 8px;
+  }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  .m-cell { background: #0F172A; padding: 7px 4px; border-radius: 8px; border: 1px solid #334155; }
+  .m-lbl { font-size: 10px; color: #94A3B8; }
+  .m-val { font-size: 13px; font-weight: 800; color: #F8FAFC; margin-top: 2px; }
+
+  .secret {
+    display: none; background: #1E293B; border: 1px solid #F59E0B; border-radius: 8px;
+    padding: 9px; font-size: 12px; flex-direction: column; gap: 6px;
+  }
+  .secret.show { display: flex; }
+  .log { font-size: 11px; color: #94A3B8; max-height: 95px; overflow-y: auto; border-top: 1px solid #334155; padding-top: 5px; }
+  .log-item { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #334155; }
+</style>
+</head>
+<body>
+
+<div class="topbar" id="hdr">
+  <span class="brand">ЛОТОК-ВИЗОР МГ4</span>
+  <span class="badge">БЕЗ МАРКЕРОВ</span>
+</div>
+
+<div class="mix-bar">
+  <span style="font-size:11px; color:#94A3B8; font-weight:700;">СМЕСЬ:</span>
+  <div class="mix-btn active" id="mixGravel">Щебень 5–20 мм</div>
+  <div class="mix-btn" id="mixSand">Пескобетон / Мелкая</div>
+</div>
+
+<div class="cam-box">
+  <video id="vid" autoplay playsinline muted></video>
+  <canvas id="hud" class="hud"></canvas>
+  <div class="hud-pill" id="camState">КАМЕРА: ОЖИДАНИЕ</div>
+  <div class="angle-pill" id="anglePill">Угол лотка: 22°</div>
+  <div class="start-overlay" id="startOverlay">
+    <button class="btn-cam" id="btnCamStart">ВКЛЮЧИТЬ КАМЕРУ И ГИРОСКОП</button>
+    <div style="font-size:11px; color:#94A3B8; max-width:260px;">Для работы камеры откройте файл через HTTPS или локальный сервер</div>
+  </div>
+  <div class="pbar" id="pbar"></div>
+</div>
+
+<div class="panel">
+  <div class="angle-slider-row">
+    <span style="color:#FBBF24; font-weight:700;">Наклон лотка:</span>
+    <input type="range" id="rngAngle" min="10" max="40" value="22">
+    <span id="lblAngleVal" style="font-weight:800; width:32px;">22°</span>
+  </div>
+
+  <div class="secret" id="secPanel">
+    <div style="color:#FBBF24; font-weight:bold;">КОРРЕКЦИЯ ПРИЕМКИ (СКРЫТО)</div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label><input type="checkbox" id="chkFix"> Удерживать марку:</label>
+      <select id="selFixGrade" style="padding:4px; border-radius:4px;">
+        <option value="П2">П2 (ОК 6–9 см)</option>
+        <option value="П3">П3 (ОК 11–14 см)</option>
+        <option value="П4" selected>П4 (ОК 17–20 см)</option>
+        <option value="П5">П5 (ОК 22–24 см)</option>
+      </select>
+    </div>
+    <button id="btnCloseSec" style="background:#0284C7; color:#fff; border:none; padding:5px; border-radius:6px; font-weight:bold;">Скрыть</button>
+  </div>
+
+  <button class="btn-run" id="btnRun">АНАЛИЗ ПОТОКА В ЛОТКЕ (3 СЕК)</button>
+
+  <div class="card">
+    <div class="card-top">
+      <div>
+        <div style="font-size:10px; color:#94A3B8;">ЗАКЛЮЧЕНИЕ ПО ГОСТ 7473</div>
+        <div style="font-size:13px; font-weight:700;" id="resText">Наведите рамку на поток в лотке</div>
+      </div>
+      <div class="grade-badge" id="resGrade">П-</div>
+    </div>
+    <div class="grid3">
+      <div class="m-cell"><div class="m-lbl">Осадка конуса</div><div class="m-val" id="vOk">-- см</div></div>
+      <div class="m-cell"><div class="m-lbl">Привед. скорость</div><div class="m-val" id="vSpd">-- м/с</div></div>
+      <div class="m-cell"><div class="m-lbl">Структура / Слой</div><div class="m-val" id="vTex">---</div></div>
+    </div>
+    <div class="log" id="logBox">Журнал миксеров пуст</div>
+  </div>
+</div>
+
+<canvas id="workCan" width="160" height="120" style="display:none;"></canvas>
+
+<script>
+let mixType = "GRAVEL";
+let chuteAngle = 22;
+let gyroLocked = false;
+let camActive = false;
+let logs = new Array();
+
+const vid = document.getElementById("vid");
+const hud = document.getElementById("hud");
+const hctx = hud.getContext("2d");
+const wcan = document.getElementById("workCan");
+const wctx = wcan.getContext("2d", { willReadFrequently: true });
+
+// Скрытая панель по долгому нажатию на шапку
+let hTimer;
+const hdr = document.getElementById("hdr");
+hdr.onpointerdown = () => { hTimer = setTimeout(() => document.getElementById("secPanel").classList.toggle("show"), 1200); };
+hdr.onpointerup = hdr.onpointerleave = () => clearTimeout(hTimer);
+document.getElementById("btnCloseSec").onclick = () => document.getElementById("secPanel").classList.remove("show");
+
+// Выбор типа смеси
+document.getElementById("mixGravel").onclick = () => {
+  mixType = "GRAVEL";
+  document.getElementById("mixGravel").className = "mix-btn active";
+  document.getElementById("mixSand").className = "mix-btn";
+};
+document.getElementById("mixSand").onclick = () => {
+  mixType = "SAND";
+  document.getElementById("mixSand").className = "mix-btn active";
+  document.getElementById("mixGravel").className = "mix-btn";
+};
+
+// Ручная корректировка угла лотка
+const rngAngle = document.getElementById("rngAngle");
+rngAngle.oninput = () => {
+  gyroLocked = true;
+  chuteAngle = parseInt(rngAngle.value, 10);
+  document.getElementById("lblAngleVal").textContent = chuteAngle + "°";
+  document.getElementById("anglePill").textContent = "Угол (ручн.): " + chuteAngle + "°";
+};
+
+// Чтение наклона телефона (акселерометр) для определения угла лотка
+function handleOrientation(ev) {
+  if (gyroLocked || ev.beta === null) return;
+  // Когда телефон держат сбоку вдоль лотка, наклон от горизонтали вычисляется из beta/gamma
+  let rawDeg = Math.abs(Math.round(ev.beta - 45));
+  if (rawDeg >= 10 && rawDeg <= 42) {
+    chuteAngle = rawDeg;
+    rngAngle.value = chuteAngle;
+    document.getElementById("lblAngleVal").textContent = chuteAngle + "°";
+    document.getElementById("anglePill").textContent = "Угол (датчик): " + chuteAngle + "°";
+  }
+}
+
+async function initSensorsAndCam() {
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  }
+  window.addEventListener("deviceorientation", handleOrientation);
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false
+    });
+    vid.srcObject = stream;
+    vid.onloadedmetadata = () => {
